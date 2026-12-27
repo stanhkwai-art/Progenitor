@@ -1,0 +1,2 @@
+const http=require('http'),fs=require('fs'),path=require('path');
+module.exports=()=>new Promise(r=>{const s=http.createServer((q,res)=>{const f=__dirname+decodeURIComponent(q.url.split('?')[0]);try{res.setHeader('content-type',{'.html':'text/html','.js':'text/javascript','.png':'image/png'}[path.extname(f)]||'application/octet-stream');res.end(fs.readFileSync(f))}catch(e){res.statusCode=404;res.end()}}).listen(0,()=>r(s))});

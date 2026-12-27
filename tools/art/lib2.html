@@ -1,0 +1,23 @@
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// 建築模型式燈光：太陽加半球天光逐個方向疊加，得到柔和陰影同環境遮蔽
+import * as T from 'three';window.THREE_=T;
+const R=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setPixelRatio(1);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.toneMapping=T.NoToneMapping;
+const pm=new T.PMREMGenerator(R);const sky=new T.Scene();
+sky.add(new T.Mesh(new T.SphereGeometry(50,32,24),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;float n(vec2 q){return .5+.5*sin(q.x*3.1+sin(q.y*2.3)*1.7)*sin(q.y*4.7+sin(q.x*1.9));}void main(){float h=p.y;vec3 c=mix(vec3(.42,.56,.68),vec3(.16,.38,.66),smoothstep(0.,.6,h));float k=smoothstep(.45,.9,n(p.xz/(h+.35)*1.6));c=mix(c,vec3(1.05),k*.5*smoothstep(.12,.4,h));if(h<0.)c=mix(vec3(.26,.31,.33),vec3(.2,.23,.22),smoothstep(0.,-.5,h));float s=max(0.,dot(p,normalize(vec3(-6.,9.,5.))));c+=vec3(1.,.93,.8)*pow(s,300.)*12.;gl_FragColor=vec4(c,1.);}'})));
+const env=pm.fromScene(sky,0,.1,100).texture;
+const rt=(w,h)=>new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples:4});
+const Q=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1),qm=(fs,o)=>new T.ShaderMaterial({uniforms:{t:{value:null},k:{value:1}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:fs,depthTest:false,depthWrite:false,...o});
+const add=qm('uniform sampler2D t;uniform float k;varying vec2 u;void main(){gl_FragColor=texture2D(t,u)*k;}',{blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneFactor});
+const fin=qm('uniform sampler2D t;varying vec2 u;vec3 tm(vec3 x){x*=.92;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}void main(){vec4 c=texture2D(t,u);vec3 q=c.a>.001?c.rgb/c.a:vec3(0.);q=tm(q);q=mix(q*12.92,1.055*pow(q,vec3(1./2.4))-.055,step(.0031308,q));gl_FragColor=vec4(q*c.a,c.a);}',{transparent:true,blending:T.NoBlending});
+const qd=new T.Mesh(new T.PlaneGeometry(2,2),add);Q.add(qd);
+const SS=2,DIR=[];{const sun=new T.Vector3(-6,9,5).normalize();for(let i=0;i<8;i++){const a=i*.785;DIR.push([sun.clone().add(new T.Vector3(Math.cos(a)*.05,0,Math.sin(a)*.05)),2.9,'#fff0d8'])}const N=26;for(let i=0;i<N;i++){const y=.12+.86*(i+.5)/N,r=Math.sqrt(1-y*y),a=i*2.39996;DIR.push([new T.Vector3(r*Math.cos(a),y,r*Math.sin(a)),1.75,'#d3e4f6'])}}
+window.shoot=(obj,o={})=>{const w=(o.w||256)*SS,h=(o.h||256)*SS,sp=o.span||3;const S=new T.Scene();S.environment=env;S.environmentIntensity=.42;S.add(obj);const d=new T.DirectionalLight();d.castShadow=true;d.shadow.mapSize.set(2048,2048);const e=o.sh||4.2;Object.assign(d.shadow.camera,{left:-e,right:e,top:e,bottom:-e,near:.1,far:40});d.shadow.bias=-.0005;d.shadow.normalBias=.012;S.add(d);
+ if(o.ground!==false){const p=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:.55,color:'#1c2a33'}));p.rotation.x=-Math.PI/2;p.receiveShadow=true;S.add(p)}
+ const a=w/h,c=new T.OrthographicCamera(-sp*a/2,sp*a/2,sp/2,-sp/2,.1,100),t=o.at||[0,.5,0],q=(o.el===undefined?30:o.el)*Math.PI/180,az=(o.az===undefined?45:o.az)*Math.PI/180;c.position.set(t[0]+20*Math.cos(q)*Math.sin(az),t[1]+20*Math.sin(q),t[2]+20*Math.cos(q)*Math.cos(az));c.lookAt(...t);
+ const A=rt(w,h),B=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType});R.setSize(w,h);R.setClearColor(0,0);R.setRenderTarget(B);R.clear();
+ const sunN=8,skyN=DIR.length-8;DIR.forEach(([v,k,col],i)=>{d.position.copy(v).multiplyScalar(16);d.color.set(col);const sun=i<8;d.intensity=k*DIR.length*(sun?1/sunN:1/skyN);R.setRenderTarget(A);R.clear();R.render(S,c);qd.material=add;add.uniforms.t.value=A.texture;add.uniforms.k.value=1/DIR.length;R.autoClear=false;R.setRenderTarget(B);R.render(Q,qc);R.autoClear=true});
+ R.setRenderTarget(null);qd.material=fin;fin.uniforms.t.value=B.texture;R.clear();R.render(Q,qc);const u=R.domElement.toDataURL('image/png');A.dispose();B.dispose();return u};
+window.ready=1;
+</script>
+<script src="scenes2.js"></script>

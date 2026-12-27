@@ -1,0 +1,5 @@
+{ "appId": "game.progenitor.desktop", "productName": "Progenitor", "electronVersion": "45.8.2",
+  "directories": { "app": "app", "output": "out", "buildResources": "res" }, "asar": true, "publish": null, "npmRebuild": false, "electronLanguages": ["en-US","zh-TW","zh-CN"],
+  "win": { "target": [ {"target":"nsis","arch":["x64"]}, {"target":"zip","arch":["x64"]} ], "icon": "res/icon.ico", "executableName": "Progenitor", "signExecutable": false },
+  "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "deleteAppDataOnUninstall": false, "shortcutName": "開創者 Progenitor", "uninstallDisplayName": "開創者 Progenitor ${version}", "installerLanguages": ["zh_TW","en_US"], "artifactName": "Progenitor-Setup-${version}.${ext}" },
+  "linux": { "target": "dir" }, "artifactName": "Progenitor-${version}-windows.${ext}" }
